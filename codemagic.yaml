@@ -1,0 +1,23 @@
+workflows:
+  mac-build:
+    name: KOI STUDIO mac build
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      node: 22
+      vars:
+        CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    scripts:
+      - name: Install dependencies
+        script: npm ci --no-audit --no-fund
+      - name: Next build
+        script: npx next build --webpack
+      - name: Bundle standalone (incl. Electron-ABI sqlite)
+        script: node scripts/bundle-standalone.mjs
+      - name: Package dmg + zip (unsigned)
+        script: npx electron-builder --mac --arm64 --x64 --publish never
+      - name: List output
+        script: ls -lh release || true
+    artifacts:
+      - release/*.dmg
+      - release/*.zip
