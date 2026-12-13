@@ -1,44 +1,33 @@
-name: build-mac
+name: mac2
 
-on:
-  workflow_dispatch:
-  push:
-    branches: [ main ]
+on: workflow_dispatch
 
 jobs:
   build:
-    runs-on: macos-14
-    timeout-minutes: 60
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
-
-      - name: Install dependencies
+      - name: Whoami
+        run: sw_vers && node -v && npm -v
+      - name: Install
         run: npm ci --no-audit --no-fund
-
       - name: Next build
         run: npx next build --webpack
-
-      - name: Bundle standalone (incl. Electron-ABI sqlite)
+      - name: Bundle standalone
         run: node scripts/bundle-standalone.mjs
-
-      - name: Package (dmg + zip, arm64 & x64, unsigned)
+      - name: Package
         run: npx electron-builder --mac --arm64 --x64 --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-
-      - name: List output
+      - name: List
         run: ls -lh release || true
-
       - uses: actions/upload-artifact@v4
         with:
-          name: koi-studio-mac
+          name: koi-mac
           path: |
             release/*.dmg
             release/*.zip
-          if-no-files-found: error
-          retention-days: 14
+          if-no-files-found: warn
